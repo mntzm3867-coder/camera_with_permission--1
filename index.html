@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كاميرا الويب</title>
+<style>
+body{margin:0;background:#17191c;color:#fff;font-family:Arial,Tahoma;text-align:center;padding:22px}
+main{max-width:620px;margin:25px auto;background:#26292d;padding:20px;border-radius:14px}
+h1{font-size:24px}p{color:#ccc;line-height:1.7}
+video,img{width:100%;max-height:65vh;background:#080808;border-radius:10px;object-fit:contain}
+button{margin:8px;padding:12px 18px;border:0;border-radius:8px;background:#e0c247;color:#171717;font-weight:bold;font-size:16px;cursor:pointer}
+button:disabled{opacity:.5}
+#preview{display:none}
+#status{min-height:24px;color:#f0d66d}
+</style>
+</head>
+<body>
+<main>
+<h1>📷 صفحة الكاميرا</h1>
+<p>اضغط «تشغيل الكاميرا» واسمح بإذن الكاميرا من المتصفح. ما تلتقط الصفحة صورة إلا إذا ضغطت زر «التقاط صورة» بنفسك.</p>
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" style="display:none"></canvas>
+<img id="preview" alt="الصورة الملتقطة">
+<div>
+<button id="start">تشغيل الكاميرا</button>
+<button id="snap" disabled>التقاط صورة</button>
+<button id="again" style="display:none">رجوع للكاميرا</button>
+</div>
+<p id="status">الكاميرا متوقفة — يلزم إذن المستخدم.</p>
+</main>
+<script>
+const video=document.getElementById('video'), canvas=document.getElementById('canvas'),
+preview=document.getElementById('preview'), start=document.getElementById('start'),
+snap=document.getElementById('snap'), again=document.getElementById('again'),
+status=document.getElementById('status');
+let stream=null;
+start.onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  video.srcObject=stream; snap.disabled=false;
+  status.textContent='الكاميرا تعمل. اضغط التقاط صورة إذا تريد.';
+ }catch(e){status.textContent='لم يتم السماح بالكاميرا أو أن المتصفح لا يدعمها. افتح الصفحة عبر HTTPS واسمح بالإذن.';}
+};
+snap.onclick=()=>{
+ if(!stream)return;
+ canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+ preview.src=canvas.toDataURL('image/png');preview.style.display='block';video.style.display='none';
+ again.style.display='inline-block';status.textContent='تم التقاط الصورة محلياً؛ لم يتم إرسالها لأي مكان.';
+};
+again.onclick=()=>{preview.style.display='none';video.style.display='block';again.style.display='none';status.textContent='الكاميرا تعمل.'};
+window.addEventListener('beforeunload',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+</script>
+</body>
+</html>
